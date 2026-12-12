@@ -1,113 +1,966 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FormaPro · Creador de formularios</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<style>
-:root{--ink:#14213d;--ac:#3b4cca}*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 'Bricolage Grotesque',system-ui,sans-serif;color:var(--ink);background:#f4f5fa}
-header{display:flex;gap:10px;align-items:center;padding:12px 20px;background:var(--ink);color:#fff}header b{font-size:20px;font-weight:800;margin-right:auto}header a{color:#fff}
-button,select,input,textarea{font:inherit}
-.b{border:0;border-radius:8px;padding:8px 14px;background:var(--ac);color:#fff;cursor:pointer;font-weight:600}.b.g{background:#e6e8f2;color:var(--ink)}
-:focus-visible{outline:3px solid #f5b700;outline-offset:1px}
-.ed{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:20px;padding:20px}@media(max-width:860px){.ed{grid-template-columns:1fr}}
-.pn{background:#fff;border-radius:12px;padding:16px;border:1px solid #dfe2ee;margin-bottom:14px}.pn label{display:block;font-weight:600;margin:10px 0 3px}
-.pn input:not([type=checkbox]):not([type=color]),.pn select,.pn textarea{width:100%;padding:7px 9px;border:1px solid #cfd3e4;border-radius:7px}
-.qc{border:1px solid #dfe2ee;border-radius:10px;padding:10px;margin:10px 0;background:#fafbff;cursor:grab}.r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
-.pv{padding:14px;border-radius:12px;min-height:300px}.pv.m .fm{max-width:360px}
-.fm{max-width:640px;margin:0 auto;background:#fff;padding:28px;border-radius:calc(var(--r)*2);border-top:8px solid var(--c)}
-.fm h1{margin:.2em 0;color:var(--c)}.fm .d{margin:0 0 10px;opacity:.8}.lg{max-height:70px;max-width:60%;display:block;margin-bottom:10px}
-.q{margin:16px 0}.q>label{display:block;font-weight:600;margin-bottom:5px}
-.fm input:not([type=radio]):not([type=checkbox]),.fm select,.fm textarea{width:100%;padding:9px 11px;border:1.5px solid #c9cdd9;border-radius:var(--r)}
-.o{display:flex;gap:8px;align-items:center;margin:4px 0}.sc{display:flex;gap:6px;flex-wrap:wrap}.sc input,.st input{display:none}
-.sc span{display:block;border:1.5px solid #c9cdd9;border-radius:var(--r);padding:4px 11px;cursor:pointer}.sc input:checked+span{background:var(--c);color:#fff}
-.st{display:flex;flex-direction:row-reverse;justify-content:flex-end}.st label{font-size:30px;color:#ccc;cursor:pointer}
-.st input:checked~label,.st label:hover,.st label:hover~label{color:var(--c)}
-.bt{background:var(--c);color:#fff;border:0;padding:11px 22px;border-radius:var(--r);font-weight:700;cursor:pointer;font-size:16px}.er{color:#b00020;font-weight:600}
-.tb{overflow:auto;padding:20px}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #dfe2ee;padding:6px 10px;text-align:left}th{background:#eceffa}
-#ms{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;display:none}
-[hidden]{display:none!important}.pr{height:6px;background:#e3e5ef;border-radius:3px;margin:8px 0}.pr i{display:block;height:100%;background:var(--c);border-radius:3px;transition:width .3s}.bar{display:flex;align-items:center;gap:8px;margin:4px 0}.bar span{width:30%}.bar i{height:14px;background:var(--ac);border-radius:4px;display:block}
-</style></head><body>
-<header><b id="br"></b><span id="us"></span><a href="#/">Editor</a></header><div id="app"></div><div id="ms"></div>
-<script>
-const BRAND='FormaPro',SB_URL='',SB_KEY='';/* ← pega aquí tus datos de Supabase (ver README) */
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const sb=SB_URL?supabase.createClient(SB_URL,SB_KEY):null,L=k=>JSON.parse(localStorage.getItem(k)||'null'),S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const toast=t=>{const m=$('#ms');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2600)};
-const db={
-async get(s){if(sb){const{data}=await sb.from('forms').select('data').eq('slug',s).maybeSingle();return data&&data.data}return(L('fp_f')||{})[s]||null},
-async put(f){if(sb){const{error}=await sb.from('forms').upsert({slug:f.slug,data:f,owner:user.id});if(error)throw error}else{const a=L('fp_f')||{};a[f.slug]=f;S('fp_f',a)}},
-async all(){if(sb){const{data}=await sb.from('forms').select('data').eq('owner',user.id);return(data||[]).map(r=>r.data)}return Object.values(L('fp_f')||{})},
-async add(s,d){if(sb){const{error}=await sb.from('responses').insert({slug:s,data:d});if(error)throw error}else{const a=L('fp_r_'+s)||[];a.push({t:new Date().toISOString(),d});S('fp_r_'+s,a)}},
-async n(s){if(sb){const{data}=await sb.rpc('resp_count',{s});return data||0}return(L('fp_r_'+s)||[]).length},
-async res(s){if(sb){const{data}=await sb.from('responses').select('created_at,data').eq('slug',s).order('created_at');return(data||[]).map(r=>({t:r.created_at,d:r.data}))}return L('fp_r_'+s)||[]}};
-const T={empresarial:{c:'#1d3a8a',bg:'#e8edf7',r:4},publico:{c:'#0f766e',bg:'#e4f3f1',r:10},ninos:{c:'#f97316',bg:'#fff1b8',r:22,f:"'Comic Sans MS','Chalkboard SE',cursive"},politico:{c:'#b91c1c',bg:'#f1f1f1',r:2,f:"'Trebuchet MS',sans-serif"},fundacion:{c:'#15803d',bg:'#e9f5e4',r:14,f:"Georgia,serif"}};
-const TN={empresarial:'Empresarial',publico:'Público general',ninos:'Niños',politico:'Político',fundacion:'Fundación'};
-const TY={short:'Texto corto',para:'Párrafo',radio:'Opción única',check:'Casillas',select:'Lista desplegable',scale:'Escala 1-10',stars:'Estrellas',date:'Fecha',time:'Hora',email:'Correo',tel:'Teléfono',number:'Número',brk:'Salto de página (nueva sección)'};
-const uid=()=>Math.random().toString(36).slice(2,8),nf=()=>({slug:'',title:'Formulario sin título',desc:'',theme:'empresarial',color:'',bg:'',logo:'',thanks:'¡Gracias! Recibimos tu respuesta.',redir:'',sheet:'',open:true,isNew:true,qs:[{id:uid(),t:'short',label:'Nombre completo',req:true,opts:[]}]});
-let cur,drag,user=null;
-const fld=q=>{const n=`name="${q.id}"`,o=q.opts||[];
-if(q.t==='para')return`<textarea ${n} rows="4"></textarea>`;
-if(q.t==='radio'||q.t==='check')return o.map(x=>`<label class="o"><input type="${q.t==='radio'?'radio':'checkbox'}" ${n} value="${esc(x)}">${esc(x)}</label>`).join('');
-if(q.t==='select')return`<select ${n}><option value="">Selecciona…</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`;
-if(q.t==='scale')return`<div class="sc">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label><input type="radio" ${n} value="${i}"><span>${i}</span></label>`).join('')}</div>`;
-if(q.t==='stars')return`<div class="st">${[5,4,3,2,1].map(i=>`<input type="radio" ${n} id="${q.id}${i}" value="${i}"><label for="${q.id}${i}">★</label>`).join('')}</div>`;
-return`<input type="${{short:'text',email:'email',tel:'tel',number:'number',date:'date',time:'time'}[q.t]}" ${n}>`};
-const th=f=>T[f.theme]||T.empresarial,bgOf=f=>f.bg||th(f).bg;
-const fm=f=>{const t=th(f),P=[[]];f.qs.forEach(q=>q.t==='brk'?P.push([]):P[P.length-1].push(q));const m=P.length>1;
-return`<div class="fm" style="--c:${f.color||t.c};--r:${t.r}px;font-family:${t.f||'inherit'}">${f.logo?`<img class="lg" src="${f.logo}" alt="Logo">`:''}<h1>${esc(f.title)}</h1><p class="d">${esc(f.desc)}</p><form>${m?'<div class="pr"><i style="width:'+100/P.length+'%"></i></div>':''}${P.map((g,i)=>`<div class="pg"${i?' hidden':''}>${g.map(q=>`<div class="q" data-id="${q.id}" data-l="${esc(q.label)}"${q.req?' data-req="1"':''}${q.if?` data-if="${q.if}" data-v="${esc(q.v)}" hidden`:''}><label>${esc(q.label)}${q.req?' *':''}</label>${fld(q)}</div>`).join('')}</div>`).join('')}<p class="er"></p><div class="r">${m?'<button type="button" class="bt bk" hidden onclick="go(this,-1)">Atrás</button><button type="button" class="bt nx" onclick="go(this,1)">Siguiente</button>':''}<button class="bt sb"${m?' hidden':''}>Enviar respuesta</button></div></form></div>`};
-const val=(fo,id)=>[...fo.querySelectorAll('[name="'+id+'"]')].filter(x=>(x.type!=='radio'&&x.type!=='checkbox')||x.checked).map(x=>x.value).filter(Boolean).join(', ');
-const chk=(fo,sc)=>{for(const q of sc.querySelectorAll('.q:not([hidden])'))if(q.dataset.req&&!val(fo,q.dataset.id))return'Falta responder: '+q.dataset.l};
-const vis=fo=>fo.querySelectorAll('[data-if]').forEach(q=>q.hidden=!val(fo,q.dataset.if).split(', ').includes(q.dataset.v));
-const bind=(fo,f,l)=>{fo.onsubmit=e=>sub(e,f,l);fo.oninput=fo.onchange=()=>vis(fo);vis(fo)};
-function go(b,d){const fo=b.closest('form'),p=[...fo.querySelectorAll('.pg')],er=fo.querySelector('.er');let i=p.findIndex(x=>!x.hidden);
-if(d>0){const m=chk(fo,p[i]);if(m){er.textContent=m;return}}er.textContent='';p[i].hidden=true;i+=d;p[i].hidden=false;fo.querySelector('.pr i').style.width=(i+1)/p.length*100+'%';fo.querySelector('.bk').hidden=i==0;fo.querySelector('.nx').hidden=i==p.length-1;fo.querySelector('.sb').hidden=i<p.length-1}
-const charts=(r,ks)=>ks.map(k=>{const c={};r.forEach(o=>String(o.d[k]||'').split(', ').filter(Boolean).forEach(v=>c[v]=(c[v]||0)+1));const e=Object.entries(c);if(!e.length||e.length>8||(e.length===r.length&&r.length>3))return'';const m=Math.max(...e.map(x=>x[1]));return`<div class="pn"><b>${esc(k)}</b>${e.map(([v,n])=>`<div class="bar"><span>${esc(v)}</span><i style="width:${n/m*60}%"></i> ${n}</div>`).join('')}</div>`}).join('');
-function qr(){if(!cur.slug)return toast('Escribe el nombre del enlace');const q=qrcode(0,'M');q.addData(link(cur.slug));q.make();const u=q.createDataURL(8);$('#qr').innerHTML=`<img src="${u}" alt="Código QR" width="160"><br><a class="b g" download="qr-${cur.slug}.gif" href="${u}">Descargar QR</a>`}
-function login(){$('#app').innerHTML=`<div class="pn" style="max-width:380px;margin:40px auto"><b>Entra para crear formularios</b><label>Correo</label><input id="em" type="email"><label>Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password"><p class="er" id="le"></p><div class="r"><button class="b" onclick="au(0)">Entrar</button><button class="b g" onclick="au(1)">Crear cuenta</button></div></div>`}
-async function au(n){const c={email:$('#em').value,password:$('#pw').value},{data,error}=await(n?sb.auth.signUp(c):sb.auth.signInWithPassword(c));if(error)return $('#le').textContent=error.message;if(n&&!data.session)return $('#le').textContent='Revisa tu correo para confirmar la cuenta y luego entra.';route()}
-async function sub(e,f,live){e.preventDefault();const fo=e.target,d={},er=fo.querySelector('.er'),pp=[...fo.querySelectorAll('.pg')];if(pp.length>1&&pp.findIndex(x=>!x.hidden)<pp.length-1){go(fo.querySelector('.nx'),1);return}
-const mi=chk(fo,fo);if(mi){er.textContent=mi;return}for(const q of f.qs)if(q.t!=='brk'){const el=fo.querySelector('.q[data-id="'+q.id+'"]');if(el&&!el.hidden)d[q.label]=val(fo,q.id)}
-if(!live){toast('Vista previa: la respuesta no se guarda');return}
-try{await db.add(f.slug,d)}catch(x){er.textContent='No se pudo enviar. Intenta de nuevo.';return}
-if(f.sheet)fetch(f.sheet,{method:'POST',mode:'no-cors',body:JSON.stringify(d)}).catch(()=>{});
-if(f.redir)return location.href=f.redir;
-e.target.closest('.fm').innerHTML=`<h1>${esc(f.thanks)}</h1>`}
-async function pub(s){const f=await db.get(s),a=$('#app'),cl=f&&(f.open===false||(f.deadline&&new Date(f.deadline+'T23:59:59')<new Date())||(f.max&&await db.n(s)>=f.max));
-if(!f){a.innerHTML='<div class="fm" style="--c:#555;--r:8px"><h1>No encontramos este formulario</h1><p>Revisa que el enlace esté completo.</p></div>';return}
-document.body.style.background=bgOf(f);a.innerHTML='<div style="padding:20px">'+(cl?`<div class="fm" style="--c:#555;--r:8px"><h1>Este formulario está cerrado</h1></div>`:fm(f))+'</div>';
-const fo=a.querySelector('form');if(fo)bind(fo,f,1)}
-const link=s=>location.href.split('#')[0]+'#/f/'+s;
-const pv=()=>{const p=$('#pv');p.style.background=bgOf(cur);p.innerHTML=fm(cur);bind(p.querySelector('form'),cur,0)};
-function ql(){$('#ql').innerHTML=cur.qs.map((q,i)=>`<div class="qc" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="mv(drag,${i})"><input value="${esc(q.label)}" aria-label="Pregunta" oninput="cur.qs[${i}].label=this.value;pv()">
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FormaPro · Creador de formularios</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f172a'/%3E%3Cg fill='none' stroke='%2322d3ee' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' transform='translate(3 3) scale(.75)'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cpath d='M8 21h8M12 17v4M7 9l3 3-3 3M12 15h5'/%3E%3C/g%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --ink: #14213d;
+      --ac: #3b4cca
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      font: 15px/1.5 'Bricolage Grotesque', system-ui, sans-serif;
+      color: var(--ink);
+      background: #f4f5fa;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column
+    }
+
+    #app {
+      flex: 1
+    }
+
+    /* ── Cabecera ── */
+    header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--ink);
+      color: #fff
+    }
+
+    header b {
+      font-size: 20px;
+      font-weight: 800;
+      margin-right: auto
+    }
+
+    header a {
+      color: #fff
+    }
+
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit
+    }
+
+    .b {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--ac);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    .b.g {
+      background: #e6e8f2;
+      color: var(--ink)
+    }
+
+    :focus-visible {
+      outline: 3px solid #f5b700;
+      outline-offset: 1px
+    }
+
+    /* ── Editor ── */
+    .ed {
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) 1fr;
+      gap: 20px;
+      padding: 20px
+    }
+
+    @media(max-width:860px) {
+      .ed {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .pn {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #dfe2ee;
+      margin-bottom: 14px
+    }
+
+    .pn label {
+      display: block;
+      font-weight: 600;
+      margin: 10px 0 3px
+    }
+
+    .pn input:not([type=checkbox]):not([type=color]),
+    .pn select,
+    .pn textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cfd3e4;
+      border-radius: 7px
+    }
+
+    .qc {
+      border: 1px solid #dfe2ee;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+      background: #fafbff;
+      cursor: grab
+    }
+
+    .r {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 6px
+    }
+
+    .pv {
+      padding: 14px;
+      border-radius: 12px;
+      min-height: 300px
+    }
+
+    .pv.m .fw,
+    .pv.m .fm {
+      max-width: 360px
+    }
+
+    /* ── Formulario ── */
+    .fm {
+      max-width: 640px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 28px;
+      border-radius: calc(var(--r)*2);
+      border-top: 8px solid var(--c)
+    }
+
+    .fm h1 {
+      margin: .2em 0;
+      color: var(--c)
+    }
+
+    .fm .d {
+      margin: 0 0 10px;
+      opacity: .8
+    }
+
+    .lg {
+      max-height: 70px;
+      max-width: 60%;
+      display: block;
+      margin-bottom: 10px
+    }
+
+    .q {
+      margin: 16px 0
+    }
+
+    .q>label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px
+    }
+
+    .fm input:not([type=radio]):not([type=checkbox]),
+    .fm select,
+    .fm textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid #c9cdd9;
+      border-radius: var(--r)
+    }
+
+    .o {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 4px 0
+    }
+
+    .sc {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .sc input,
+    .st input {
+      display: none
+    }
+
+    .sc span {
+      display: block;
+      border: 1.5px solid #c9cdd9;
+      border-radius: var(--r);
+      padding: 4px 11px;
+      cursor: pointer
+    }
+
+    .sc input:checked+span {
+      background: var(--c);
+      color: #fff
+    }
+
+    .st {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end
+    }
+
+    .st label {
+      font-size: 30px;
+      color: #ccc;
+      cursor: pointer
+    }
+
+    .st input:checked~label,
+    .st label:hover,
+    .st label:hover~label {
+      color: var(--c)
+    }
+
+    .bt {
+      background: var(--c);
+      color: #fff;
+      border: 0;
+      padding: 11px 22px;
+      border-radius: var(--r);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 16px
+    }
+
+    .er {
+      color: #b00020;
+      font-weight: 600
+    }
+
+    /* ── Respuestas ── */
+    .tb {
+      overflow: auto;
+      padding: 20px
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: #fff
+    }
+
+    td,
+    th {
+      border: 1px solid #dfe2ee;
+      padding: 6px 10px;
+      text-align: left
+    }
+
+    th {
+      background: #eceffa
+    }
+
+    #ms {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      display: none
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    .pr {
+      height: 6px;
+      background: #e3e5ef;
+      border-radius: 3px;
+      margin: 8px 0
+    }
+
+    .pr i {
+      display: block;
+      height: 100%;
+      background: var(--c);
+      border-radius: 3px;
+      transition: width .3s
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0
+    }
+
+    .bar span {
+      width: 30%
+    }
+
+    .bar i {
+      height: 14px;
+      background: var(--ac);
+      border-radius: 4px;
+      display: block
+    }
+
+    /* ── Banner y marca de agua INTEGRA TI (toman el color del formulario) ── */
+    .fw {
+      max-width: 640px;
+      margin: 0 auto
+    }
+
+    .fw .fm {
+      max-width: none
+    }
+
+    .bn {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4/1;
+      object-fit: cover;
+      border-radius: calc(var(--r)*2);
+      margin-bottom: 12px
+    }
+
+    .wm {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0 4px;
+      font-size: 12px;
+      color: #475569
+    }
+
+    .wm b {
+      color: var(--c);
+      letter-spacing: .02em
+    }
+
+    .wm .wi {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--c);
+      color: var(--c);
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    /* ── Marca en cabecera y pie del editor ── */
+    .lgm {
+      display: inline-flex;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, .12);
+      border: 1px solid rgba(34, 211, 238, .45);
+      color: #22d3ee;
+      align-items: center;
+      justify-content: center
+    }
+
+    .itf {
+      background: #070b14;
+      border-top: 1px solid #1e293b;
+      padding: 40px 24px 32px;
+      margin-top: 40px;
+      color: #94a3b8
+    }
+
+    .itf-in {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px
+    }
+
+    .itf-lg {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .itf-ic {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, .1);
+      border: 1px solid rgba(6, 182, 212, .3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #22d3ee
+    }
+
+    .itf-nm {
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff
+    }
+
+    .itf-nm span {
+      color: #22d3ee
+    }
+
+    .itf p {
+      margin: 0;
+      font-size: 12px;
+      text-align: center;
+      flex: 1 1 320px
+    }
+
+    .itf-up {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer
+    }
+
+    .itf-up:hover {
+      border-color: #22d3ee;
+      color: #22d3ee
+    }
+
+    @media(min-width:768px) {
+      .itf-in {
+        justify-content: space-between
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+  <header><span class="lgm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 9l3 3-3 3" />
+        <path d="M12 15h5" />
+      </svg></span><b id="br"></b><span id="us"></span><a href="#/">Editor</a></header>
+  <div id="app"></div>
+  <div id="ms"></div>
+  <footer class="itf">
+    <div class="itf-in">
+      <div class="itf-lg">
+        <div class="itf-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 9l3 3-3 3" />
+            <path d="M12 15h5" />
+          </svg></div><span class="itf-nm">INTEGRA <span>TI</span></span>
+      </div>
+      <p>&copy; <span id="itf-y"></span> INTEGRA TI — Especialistas en Sistemas Operativos, Infraestructura y Soporte Técnico. Todos los derechos reservados.</p><button type="button" class="itf-up" aria-label="Volver arriba" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5" />
+          <path d="m5 12 7-7 7 7" />
+        </svg></button>
+    </div>
+  </footer>
+  <script>
+    /* ═══ CONFIGURACIÓN Y UTILIDADES (aquí van tus datos de Supabase) ═══ */
+    const BRAND = 'FormaPro',
+      SB_URL = '',
+      SB_KEY = ''; /* ← pega aquí tus datos de Supabase (ver README) */
+    const $ = s => document.querySelector(s),
+      esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+      } [c]));
+    const sb = SB_URL ? supabase.createClient(SB_URL, SB_KEY) : null,
+      L = k => JSON.parse(localStorage.getItem(k) || 'null'),
+      S = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    const toast = t => {
+      const m = $('#ms');
+      m.textContent = t;
+      m.style.display = 'block';
+      setTimeout(() => m.style.display = 'none', 2600)
+    };
+    /* ═══ ALMACENAMIENTO: Supabase o, si no está configurado, el navegador ═══ */
+    const db = {
+      async get(s) {
+        if (sb) {
+          const {
+            data
+          } = await sb.from('forms').select('data').eq('slug', s).maybeSingle();
+          return data && data.data
+        }
+        return (L('fp_f') || {})[s] || null
+      },
+      async put(f) {
+        if (sb) {
+          const {
+            error
+          } = await sb.from('forms').upsert({
+            slug: f.slug,
+            data: f,
+            owner: user.id
+          });
+          if (error) throw error
+        } else {
+          const a = L('fp_f') || {};
+          a[f.slug] = f;
+          S('fp_f', a)
+        }
+      },
+      async all() {
+        if (sb) {
+          const {
+            data
+          } = await sb.from('forms').select('data').eq('owner', user.id);
+          return (data || []).map(r => r.data)
+        }
+        return Object.values(L('fp_f') || {})
+      },
+      async add(s, d) {
+        if (sb) {
+          const {
+            error
+          } = await sb.from('responses').insert({
+            slug: s,
+            data: d
+          });
+          if (error) throw error
+        } else {
+          const a = L('fp_r_' + s) || [];
+          a.push({
+            t: new Date().toISOString(),
+            d
+          });
+          S('fp_r_' + s, a)
+        }
+      },
+      async n(s) {
+        if (sb) {
+          const {
+            data
+          } = await sb.rpc('resp_count', {
+            s
+          });
+          return data || 0
+        }
+        return (L('fp_r_' + s) || []).length
+      },
+      async res(s) {
+        if (sb) {
+          const {
+            data
+          } = await sb.from('responses').select('created_at,data').eq('slug', s).order('created_at');
+          return (data || []).map(r => ({
+            t: r.created_at,
+            d: r.data
+          }))
+        }
+        return L('fp_r_' + s) || []
+      }
+    };
+    /* ═══ TEMAS, TIPOS DE PREGUNTA Y ESTADO DEL EDITOR ═══ */
+    const T = {
+      empresarial: {
+        c: '#1d3a8a',
+        bg: '#e8edf7',
+        r: 4
+      },
+      publico: {
+        c: '#0f766e',
+        bg: '#e4f3f1',
+        r: 10
+      },
+      ninos: {
+        c: '#f97316',
+        bg: '#fff1b8',
+        r: 22,
+        f: "'Comic Sans MS','Chalkboard SE',cursive"
+      },
+      politico: {
+        c: '#b91c1c',
+        bg: '#f1f1f1',
+        r: 2,
+        f: "'Trebuchet MS',sans-serif"
+      },
+      fundacion: {
+        c: '#15803d',
+        bg: '#e9f5e4',
+        r: 14,
+        f: "Georgia,serif"
+      }
+    };
+    const TN = {
+      empresarial: 'Empresarial',
+      publico: 'Público general',
+      ninos: 'Niños',
+      politico: 'Político',
+      fundacion: 'Fundación'
+    };
+    const TY = {
+      short: 'Texto corto',
+      para: 'Párrafo',
+      radio: 'Opción única',
+      check: 'Casillas',
+      select: 'Lista desplegable',
+      scale: 'Escala 1-10',
+      stars: 'Estrellas',
+      date: 'Fecha',
+      time: 'Hora',
+      email: 'Correo',
+      tel: 'Teléfono',
+      number: 'Número',
+      brk: 'Salto de página (nueva sección)'
+    };
+    const uid = () => Math.random().toString(36).slice(2, 8),
+      nf = () => ({
+        slug: '',
+        title: 'Formulario sin título',
+        desc: '',
+        theme: 'empresarial',
+        color: '',
+        bg: '',
+        logo: '',
+        thanks: '¡Gracias! Recibimos tu respuesta.',
+        redir: '',
+        sheet: '',
+        open: true,
+        isNew: true,
+        qs: [{
+          id: uid(),
+          t: 'short',
+          label: 'Nombre completo',
+          req: true,
+          opts: []
+        }]
+      });
+    let cur, drag, user = null;
+    /* ═══ RENDER DEL FORMULARIO: preguntas, banner, logo y marca de agua ═══ */
+    const fld = q => {
+      const n = `name="${q.id}"`,
+        o = q.opts || [];
+      if (q.t === 'para') return `<textarea ${n} rows="4"></textarea>`;
+      if (q.t === 'radio' || q.t === 'check') return o.map(x => `<label class="o"><input type="${q.t==='radio'?'radio':'checkbox'}" ${n} value="${esc(x)}">${esc(x)}</label>`).join('');
+      if (q.t === 'select') return `<select ${n}><option value="">Selecciona…</option>${o.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`;
+      if (q.t === 'scale') return `<div class="sc">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label><input type="radio" ${n} value="${i}"><span>${i}</span></label>`).join('')}</div>`;
+      if (q.t === 'stars') return `<div class="st">${[5,4,3,2,1].map(i=>`<input type="radio" ${n} id="${q.id}${i}" value="${i}"><label for="${q.id}${i}">★</label>`).join('')}</div>`;
+      return `<input type="${{short:'text',email:'email',tel:'tel',number:'number',date:'date',time:'time'}[q.t]}" ${n}>`
+    };
+    const th = f => T[f.theme] || T.empresarial,
+      bgOf = f => f.bg || th(f).bg;
+    const WM = '<div class="wm"><span class="wi"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9l3 3-3 3"/><path d="M12 15h5"/></svg></span><span><b>INTEGRA TI</b> · Formulario creado con FormaPro</span></div>';
+    const fm = f => {
+      const t = th(f),
+        P = [
+          []
+        ];
+      f.qs.forEach(q => q.t === 'brk' ? P.push([]) : P[P.length - 1].push(q));
+      const m = P.length > 1;
+      return `<div class="fw" style="--c:${f.color||t.c};--r:${t.r}px;font-family:${t.f||'inherit'}">${f.banner?`<img class="bn" src="${f.banner}" alt="Banner del formulario">`:''}<div class="fm">${f.logo?`<img class="lg" src="${f.logo}" alt="Logo">`:''}<h1>${esc(f.title)}</h1><p class="d">${esc(f.desc)}</p><form>${m?'<div class="pr"><i style="width:'+100/P.length+'%"></i></div>':''}${P.map((g,i)=>`<div class="pg"${i?' hidden':''}>${g.map(q=>`<div class="q" data-id="${q.id}" data-l="${esc(q.label)}"${q.req?' data-req="1"':''}${q.if?` data-if="${q.if}" data-v="${esc(q.v)}" hidden`:''}><label>${esc(q.label)}${q.req?' *':''}</label>${fld(q)}</div>`).join('')}</div>`).join('')}<p class="er"></p><div class="r">${m?'<button type="button" class="bt bk" hidden onclick="go(this,-1)">Atrás</button><button type="button" class="bt nx" onclick="go(this,1)">Siguiente</button>':''}<button class="bt sb"${m?' hidden':''}>Enviar respuesta</button></div></form></div>${WM}</div>`
+    };
+    /* ═══ VALIDACIÓN, LÓGICA CONDICIONAL Y SECCIONES ═══ */
+    const val = (fo, id) => [...fo.querySelectorAll('[name="' + id + '"]')].filter(x => (x.type !== 'radio' && x.type !== 'checkbox') || x.checked).map(x => x.value).filter(Boolean).join(', ');
+    const chk = (fo, sc) => {
+      for (const q of sc.querySelectorAll('.q:not([hidden])'))
+        if (q.dataset.req && !val(fo, q.dataset.id)) return 'Falta responder: ' + q.dataset.l
+    };
+    const vis = fo => fo.querySelectorAll('[data-if]').forEach(q => q.hidden = !val(fo, q.dataset.if).split(', ').includes(q.dataset.v));
+    const bind = (fo, f, l) => {
+      fo.onsubmit = e => sub(e, f, l);
+      fo.oninput = fo.onchange = () => vis(fo);
+      vis(fo)
+    };
+
+    function go(b, d) {
+      const fo = b.closest('form'),
+        p = [...fo.querySelectorAll('.pg')],
+        er = fo.querySelector('.er');
+      let i = p.findIndex(x => !x.hidden);
+      if (d > 0) {
+        const m = chk(fo, p[i]);
+        if (m) {
+          er.textContent = m;
+          return
+        }
+      }
+      er.textContent = '';
+      p[i].hidden = true;
+      i += d;
+      p[i].hidden = false;
+      fo.querySelector('.pr i').style.width = (i + 1) / p.length * 100 + '%';
+      fo.querySelector('.bk').hidden = i == 0;
+      fo.querySelector('.nx').hidden = i == p.length - 1;
+      fo.querySelector('.sb').hidden = i < p.length - 1
+    }
+    /* ═══ GRÁFICAS Y CÓDIGO QR ═══ */
+    const charts = (r, ks) => ks.map(k => {
+      const c = {};
+      r.forEach(o => String(o.d[k] || '').split(', ').filter(Boolean).forEach(v => c[v] = (c[v] || 0) + 1));
+      const e = Object.entries(c);
+      if (!e.length || e.length > 8 || (e.length === r.length && r.length > 3)) return '';
+      const m = Math.max(...e.map(x => x[1]));
+      return `<div class="pn"><b>${esc(k)}</b>${e.map(([v,n])=>`<div class="bar"><span>${esc(v)}</span><i style="width:${n/m*60}%"></i> ${n}</div>`).join('')}</div>`
+    }).join('');
+
+    function qr() {
+      if (!cur.slug) return toast('Escribe el nombre del enlace');
+      const q = qrcode(0, 'M');
+      q.addData(link(cur.slug));
+      q.make();
+      const u = q.createDataURL(8);
+      $('#qr').innerHTML = `<img src="${u}" alt="Código QR" width="160"><br><a class="b g" download="qr-${cur.slug}.gif" href="${u}">Descargar QR</a>`
+    }
+
+    /* ═══ CUENTAS: INICIO DE SESIÓN ═══ */
+    function login() {
+      $('#app').innerHTML = `<div class="pn" style="max-width:380px;margin:40px auto"><b>Entra para crear formularios</b><label>Correo</label><input id="em" type="email"><label>Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password"><p class="er" id="le"></p><div class="r"><button class="b" onclick="au(0)">Entrar</button><button class="b g" onclick="au(1)">Crear cuenta</button></div></div>`
+    }
+    async function au(n) {
+      const c = {
+          email: $('#em').value,
+          password: $('#pw').value
+        },
+        {
+          data,
+          error
+        } = await (n ? sb.auth.signUp(c) : sb.auth.signInWithPassword(c));
+      if (error) return $('#le').textContent = error.message;
+      if (n && !data.session) return $('#le').textContent = 'Revisa tu correo para confirmar la cuenta y luego entra.';
+      route()
+    }
+    /* ═══ ENVÍO DE RESPUESTAS Y VISTA PÚBLICA ═══ */
+    async function sub(e, f, live) {
+      e.preventDefault();
+      const fo = e.target,
+        d = {},
+        er = fo.querySelector('.er'),
+        pp = [...fo.querySelectorAll('.pg')];
+      if (pp.length > 1 && pp.findIndex(x => !x.hidden) < pp.length - 1) {
+        go(fo.querySelector('.nx'), 1);
+        return
+      }
+      const mi = chk(fo, fo);
+      if (mi) {
+        er.textContent = mi;
+        return
+      }
+      for (const q of f.qs)
+        if (q.t !== 'brk') {
+          const el = fo.querySelector('.q[data-id="' + q.id + '"]');
+          if (el && !el.hidden) d[q.label] = val(fo, q.id)
+        }
+      if (!live) {
+        toast('Vista previa: la respuesta no se guarda');
+        return
+      }
+      try {
+        await db.add(f.slug, d)
+      } catch (x) {
+        er.textContent = 'No se pudo enviar. Intenta de nuevo.';
+        return
+      }
+      if (f.sheet) fetch(f.sheet, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify(d)
+      }).catch(() => {});
+      if (f.redir) return location.href = f.redir;
+      e.target.closest('.fm').innerHTML = `<h1>${esc(f.thanks)}</h1>`
+    }
+    async function pub(s) {
+      const f = await db.get(s),
+        a = $('#app'),
+        cl = f && (f.open === false || (f.deadline && new Date(f.deadline + 'T23:59:59') < new Date()) || (f.max && await db.n(s) >= f.max));
+      if (!f) {
+        a.innerHTML = '<div class="fm" style="--c:#555;--r:8px"><h1>No encontramos este formulario</h1><p>Revisa que el enlace esté completo.</p></div>';
+        return
+      }
+      document.body.style.background = bgOf(f);
+      document.title = f.title || BRAND;
+      a.innerHTML = '<div style="padding:20px">' + (cl ? `<div class="fm" style="--c:#555;--r:8px"><h1>Este formulario está cerrado</h1></div>` : fm(f)) + '</div>';
+      const fo = a.querySelector('form');
+      if (fo) bind(fo, f, 1)
+    }
+    /* ═══ EDITOR: vista previa, preguntas, diseño y publicación ═══ */
+    const link = s => location.href.split('#')[0] + '#/f/' + s;
+    const pv = () => {
+      const p = $('#pv');
+      p.style.background = bgOf(cur);
+      p.innerHTML = fm(cur);
+      bind(p.querySelector('form'), cur, 0)
+    };
+
+    function ql() {
+      $('#ql').innerHTML = cur.qs.map((q, i) => `<div class="qc" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="mv(drag,${i})"><input value="${esc(q.label)}" aria-label="Pregunta" oninput="cur.qs[${i}].label=this.value;pv()">
 <div class="r"><select aria-label="Tipo" onchange="cur.qs[${i}].t=this.value;ql();pv()">${Object.entries(TY).map(([k,v])=>`<option value="${k}"${k===q.t?' selected':''}>${v}</option>`).join('')}</select>
 <label style="margin:0"><input type="checkbox" ${q.req?'checked':''} onchange="cur.qs[${i}].req=this.checked;pv()"> Obligatoria</label></div>
 ${q.t==='brk'?'':`<div class="r"><select aria-label="Condición" onchange="cur.qs[${i}].if=this.value;ql();pv()"><option value="">Mostrar siempre</option>${cur.qs.slice(0,i).filter(x=>x.t!=='brk').map(x=>`<option value="${x.id}"${x.id===q.if?' selected':''}>Solo si: ${esc(x.label)}</option>`).join('')}</select>${q.if?`<input placeholder="es igual a…" value="${esc(q.v)}" oninput="cur.qs[${i}].v=this.value;pv()">`:''}</div>`}${['radio','check','select'].includes(q.t)?`<textarea rows="3" placeholder="Una opción por línea" oninput="cur.qs[${i}].opts=this.value.split('\\n').filter(Boolean);pv()">${esc((q.opts||[]).join('\n'))}</textarea>`:''}
-<div class="r"><button class="b g" onclick="mv(${i},${i-1})">↑</button><button class="b g" onclick="mv(${i},${i+1})">↓</button><button class="b g" onclick="dq(${i})">Duplicar</button><button class="b g" onclick="cur.qs.splice(${i},1);ql();pv()">Eliminar</button></div></div>`).join('')}
-const mv=(a,b)=>{if(b<0||b>=cur.qs.length||a===b)return;cur.qs.splice(b,0,cur.qs.splice(a,1)[0]);ql();pv()};
-const dq=i=>{cur.qs.splice(i+1,0,{...cur.qs[i],id:uid()});ql();pv()},aq=()=>{cur.qs.push({id:uid(),t:'short',label:'Nueva pregunta',req:false,opts:[]});ql();pv()};
-function logo(i){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,300/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cur.logo=c.toDataURL('image/png');pv()};im.src=r.result};r.readAsDataURL(i.files[0])}
-function cfg(){const f=cur,t=th(f);$('#cf').innerHTML=`<b>Diseño y publicación</b>
+<div class="r"><button class="b g" onclick="mv(${i},${i-1})">↑</button><button class="b g" onclick="mv(${i},${i+1})">↓</button><button class="b g" onclick="dq(${i})">Duplicar</button><button class="b g" onclick="cur.qs.splice(${i},1);ql();pv()">Eliminar</button></div></div>`).join('')
+    }
+    const mv = (a, b) => {
+      if (b < 0 || b >= cur.qs.length || a === b) return;
+      cur.qs.splice(b, 0, cur.qs.splice(a, 1)[0]);
+      ql();
+      pv()
+    };
+    const dq = i => {
+        cur.qs.splice(i + 1, 0, {
+          ...cur.qs[i],
+          id: uid()
+        });
+        ql();
+        pv()
+      },
+      aq = () => {
+        cur.qs.push({
+          id: uid(),
+          t: 'short',
+          label: 'Nueva pregunta',
+          req: false,
+          opts: []
+        });
+        ql();
+        pv()
+      };
+    const loadImg = (inp, maxW, mime, cb) => {
+      const file = inp.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, maxW / im.width),
+            c = document.createElement('canvas');
+          c.width = im.width * k;
+          c.height = im.height * k;
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          cb(c.toDataURL(mime, .82))
+        };
+        im.src = r.result
+      };
+      r.readAsDataURL(file)
+    };
+    const logo = i => loadImg(i, 300, 'image/png', u => {
+        cur.logo = u;
+        pv()
+      }),
+      banner = i => loadImg(i, 1280, 'image/jpeg', u => {
+        cur.banner = u;
+        pv()
+      });
+
+    function cfg() {
+      const f = cur,
+        t = th(f);
+      $('#cf').innerHTML = `<b>Diseño y publicación</b>
 <label>Título</label><input value="${esc(f.title)}" oninput="cur.title=this.value;pv()"><label>Descripción</label><textarea rows="2" oninput="cur.desc=this.value;pv()">${esc(f.desc)}</textarea>
 <label>Nombre del enlace</label><input value="${esc(f.slug)}" placeholder="ej: encuesta-juventud" oninput="this.value=cur.slug=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'-');$('#lk').textContent=link(cur.slug)"><small id="lk">${link(f.slug)}</small>
 <label>Estilo</label><select onchange="cur.theme=this.value;cur.color=cur.bg='';cfg();pv()">${Object.entries(TN).map(([k,v])=>`<option value="${k}"${k===f.theme?' selected':''}>${v}</option>`).join('')}</select>
 <div class="r"><label style="margin:0">Color <input type="color" value="${f.color||t.c}" oninput="cur.color=this.value;pv()"></label><label style="margin:0">Fondo <input type="color" value="${bgOf(f)}" oninput="cur.bg=this.value;pv()"></label></div>
-<label>Logo</label><input type="file" accept="image/*" onchange="logo(this)"><label>Mensaje de agradecimiento</label><input value="${esc(f.thanks)}" oninput="cur.thanks=this.value">
+<label>Logo</label><input type="file" accept="image/*" onchange="logo(this)"><label>Banner superior (ideal 1600×400)</label><input type="file" accept="image/*" onchange="banner(this)"><button class="b g" style="margin-top:6px" onclick="cur.banner='';pv()">Quitar banner</button><label>Mensaje de agradecimiento</label><input value="${esc(f.thanks)}" oninput="cur.thanks=this.value">
 <label>Redirigir al terminar (opcional)</label><input value="${esc(f.redir)}" placeholder="https://" oninput="cur.redir=this.value"><label>Enlace de Google Sheets (Apps Script)</label><input value="${esc(f.sheet)}" placeholder="https://script.google.com/…" oninput="cur.sheet=this.value">
 <div class="r"><label style="margin:0">Cierra el <input type="date" value="${f.deadline||''}" onchange="cur.deadline=this.value"></label><label style="margin:0">Máx. respuestas <input type="number" min="1" value="${f.max||''}" onchange="cur.max=+this.value||0"></label></div><label><input type="checkbox" ${f.open!==false?'checked':''} onchange="cur.open=this.checked"> Recibiendo respuestas</label>
-<div class="r"><button class="b" onclick="sv()">Guardar y publicar</button><button class="b g" onclick="navigator.clipboard.writeText(link(cur.slug));toast('Enlace copiado')">Copiar enlace</button><button class="b g" onclick="location.hash='#/r/'+cur.slug">Ver respuestas</button><button class="b g" onclick="qr()">Código QR</button><div id="qr" style="width:100%"></div></div>`}
-async function sv(){const f=cur;if(!f.slug)return toast('Escribe el nombre del enlace');if(f.isNew&&await db.get(f.slug))return toast('Ese nombre de enlace ya está en uso');
-try{f.isNew=false;await db.put(f);toast('Guardado. Enlace listo para compartir')}catch(x){f.isNew=true;toast('No se pudo guardar')}}
-async function ld(s){cur=await db.get(s);cur.isNew=false;editor()}
-async function editor(){cur=cur||nf();const fs=await db.all();
-$('#app').innerHTML=`<div class="ed"><div><div class="pn"><b>Mis formularios</b><div class="r">${fs.map(f=>`<button class="b g" onclick="ld('${f.slug}')">${esc(f.title)}</button>`).join('')}<button class="b" onclick="cur=nf();editor()">+ Nuevo</button></div></div><div class="pn" id="cf"></div><div class="pn"><b>Preguntas</b><div id="ql"></div><button class="b g" onclick="aq()">+ Agregar pregunta</button></div></div>
-<div><div class="r" style="margin:0 0 8px"><b>Vista previa</b><button class="b g" onclick="$('#pv').classList.remove('m')">Computador</button><button class="b g" onclick="$('#pv').classList.add('m')">Celular</button></div><div class="pv" id="pv"></div></div></div>`;cfg();ql();pv()}
-async function resv(s){const r=await db.res(s),f=await db.get(s),ks=[...new Set(r.flatMap(o=>Object.keys(o.d)))];
-$('#app').innerHTML=`<div class="tb"><div class="r" style="margin:0 0 12px"><h2 style="margin:0 auto 0 0">${esc(f?f.title:s)} · ${r.length} respuestas</h2><button class="b g" onclick="location.hash='#/'">Volver al editor</button><button class="b" onclick="ex('${s}',1)">Excel</button><button class="b g" onclick="ex('${s}',0)">CSV</button></div>${charts(r,ks)}<table><tr><th>Fecha</th>${ks.map(k=>`<th>${esc(k)}</th>`).join('')}</tr>${r.map(o=>`<tr><td>${new Date(o.t).toLocaleString()}</td>${ks.map(k=>`<td>${esc(o.d[k])}</td>`).join('')}</tr>`).join('')||'<tr><td>Aún no hay respuestas. Comparte el enlace para recibirlas.</td></tr>'}</table></div>`}
-async function ex(s,x){const r=await db.res(s),ws=XLSX.utils.json_to_sheet(r.map(o=>({Fecha:new Date(o.t).toLocaleString(),...o.d}))),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Respuestas');XLSX.writeFile(wb,s+(x?'.xlsx':'.csv'),x?{}:{bookType:'csv'})}
-async function route(){const h=location.hash.split('/');document.title=BRAND;$('#br').textContent=BRAND;document.body.style.background='';document.querySelector('header').style.display=h[1]==='f'?'none':'flex';
-if(sb){const{data}=await sb.auth.getSession();user=data.session?data.session.user:null}
-$('#us').innerHTML=user?`${esc(user.email)} <button class="b g" onclick="sb.auth.signOut().then(()=>{cur=null;route()})">Salir</button>`:'';
-if(h[1]==='f')return pub(h[2]);if(sb&&!user)return login();h[1]==='r'?resv(h[2]):editor()}
-addEventListener('hashchange',route);route();
-</script></body></html>
+<div class="r"><button class="b" onclick="sv()">Guardar y publicar</button><button class="b g" onclick="navigator.clipboard.writeText(link(cur.slug));toast('Enlace copiado')">Copiar enlace</button><button class="b g" onclick="location.hash='#/r/'+cur.slug">Ver respuestas</button><button class="b g" onclick="qr()">Código QR</button><div id="qr" style="width:100%"></div></div>`
+    }
+    async function sv() {
+      const f = cur;
+      if (!f.slug) return toast('Escribe el nombre del enlace');
+      if (f.isNew && await db.get(f.slug)) return toast('Ese nombre de enlace ya está en uso');
+      try {
+        f.isNew = false;
+        await db.put(f);
+        toast('Guardado. Enlace listo para compartir')
+      } catch (x) {
+        f.isNew = true;
+        toast('No se pudo guardar')
+      }
+    }
+    async function ld(s) {
+      cur = await db.get(s);
+      cur.isNew = false;
+      editor()
+    }
+    async function editor() {
+      cur = cur || nf();
+      const fs = await db.all();
+      $('#app').innerHTML = `<div class="ed"><div><div class="pn"><b>Mis formularios</b><div class="r">${fs.map(f=>`<button class="b g" onclick="ld('${f.slug}')">${esc(f.title)}</button>`).join('')}<button class="b" onclick="cur=nf();editor()">+ Nuevo</button></div></div><div class="pn" id="cf"></div><div class="pn"><b>Preguntas</b><div id="ql"></div><button class="b g" onclick="aq()">+ Agregar pregunta</button></div></div>
+<div><div class="r" style="margin:0 0 8px"><b>Vista previa</b><button class="b g" onclick="$('#pv').classList.remove('m')">Computador</button><button class="b g" onclick="$('#pv').classList.add('m')">Celular</button></div><div class="pv" id="pv"></div></div></div>`;
+      cfg();
+      ql();
+      pv()
+    }
+    /* ═══ PANEL DE RESPUESTAS Y EXPORTACIÓN (Excel / CSV) ═══ */
+    async function resv(s) {
+      const r = await db.res(s),
+        f = await db.get(s),
+        ks = [...new Set(r.flatMap(o => Object.keys(o.d)))];
+      $('#app').innerHTML = `<div class="tb"><div class="r" style="margin:0 0 12px"><h2 style="margin:0 auto 0 0">${esc(f?f.title:s)} · ${r.length} respuestas</h2><button class="b g" onclick="location.hash='#/'">Volver al editor</button><button class="b" onclick="ex('${s}',1)">Excel</button><button class="b g" onclick="ex('${s}',0)">CSV</button></div>${charts(r,ks)}<table><tr><th>Fecha</th>${ks.map(k=>`<th>${esc(k)}</th>`).join('')}</tr>${r.map(o=>`<tr><td>${new Date(o.t).toLocaleString()}</td>${ks.map(k=>`<td>${esc(o.d[k])}</td>`).join('')}</tr>`).join('')||'<tr><td>Aún no hay respuestas. Comparte el enlace para recibirlas.</td></tr>'}</table></div>`
+    }
+    async function ex(s, x) {
+      const r = await db.res(s),
+        ws = XLSX.utils.json_to_sheet(r.map(o => ({
+          Fecha: new Date(o.t).toLocaleString(),
+          ...o.d
+        }))),
+        wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Respuestas');
+      XLSX.writeFile(wb, s + (x ? '.xlsx' : '.csv'), x ? {} : {
+        bookType: 'csv'
+      })
+    }
+    /* ═══ ENRUTADOR (editor, respuestas y formulario público) ═══ */
+    async function route() {
+      const h = location.hash.split('/');
+      document.title = BRAND;
+      $('#br').textContent = BRAND;
+      document.body.style.background = '';
+      document.querySelector('header').style.display = h[1] === 'f' ? 'none' : 'flex';
+      document.querySelector('footer').style.display = h[1] === 'f' ? 'none' : 'block';
+      if (sb) {
+        const {
+          data
+        } = await sb.auth.getSession();
+        user = data.session ? data.session.user : null
+      }
+      $('#us').innerHTML = user ? `${esc(user.email)} <button class="b g" onclick="sb.auth.signOut().then(()=>{cur=null;route()})">Salir</button>` : '';
+      if (h[1] === 'f') return pub(h[2]);
+      if (sb && !user) return login();
+      h[1] === 'r' ? resv(h[2]) : editor()
+    }
+    $('#itf-y').textContent = new Date().getFullYear();
+    addEventListener('hashchange', route);
+    route();
+
+  </script>
+</body>
+
+</html>
