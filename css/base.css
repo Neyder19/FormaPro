@@ -1,0 +1,69 @@
+:root {
+      --ink: #14213d;
+      --ac: #3b4cca
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      font: 15px/1.5 'Bricolage Grotesque', system-ui, sans-serif;
+      color: var(--ink);
+      background: #f4f5fa;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column
+    }
+
+    #app {
+      flex: 1
+    }
+
+    /* ── Cabecera ── */
+    header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--ink);
+      color: #fff
+    }
+
+    header b {
+      font-size: 20px;
+      font-weight: 800;
+      margin-right: auto
+    }
+
+    header a {
+      color: #fff
+    }
+
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit
+    }
+
+    .b {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--ac);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    .b.g {
+      background: #e6e8f2;
+      color: var(--ink)
+    }
+
+    :focus-visible {
+      outline: 3px solid #f5b700;
+      outline-offset: 1px
+    }

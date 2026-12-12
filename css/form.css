@@ -1,0 +1,110 @@
+/* ── Formulario ── */
+    .fm {
+      max-width: 640px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 28px;
+      border-radius: calc(var(--r)*2);
+      border-top: 8px solid var(--c)
+    }
+
+    .fm h1 {
+      margin: .2em 0;
+      color: var(--c)
+    }
+
+    .fm .d {
+      margin: 0 0 10px;
+      opacity: .8
+    }
+
+    .lg {
+      max-height: 70px;
+      max-width: 60%;
+      display: block;
+      margin-bottom: 10px
+    }
+
+    .q {
+      margin: 16px 0
+    }
+
+    .q>label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px
+    }
+
+    .fm input:not([type=radio]):not([type=checkbox]),
+    .fm select,
+    .fm textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid #c9cdd9;
+      border-radius: var(--r)
+    }
+
+    .o {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 4px 0
+    }
+
+    .sc {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .sc input,
+    .st input {
+      display: none
+    }
+
+    .sc span {
+      display: block;
+      border: 1.5px solid #c9cdd9;
+      border-radius: var(--r);
+      padding: 4px 11px;
+      cursor: pointer
+    }
+
+    .sc input:checked+span {
+      background: var(--c);
+      color: #fff
+    }
+
+    .st {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end
+    }
+
+    .st label {
+      font-size: 30px;
+      color: #ccc;
+      cursor: pointer
+    }
+
+    .st input:checked~label,
+    .st label:hover,
+    .st label:hover~label {
+      color: var(--c)
+    }
+
+    .bt {
+      background: var(--c);
+      color: #fff;
+      border: 0;
+      padding: 11px 22px;
+      border-radius: var(--r);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 16px
+    }
+
+    .er {
+      color: #b00020;
+      font-weight: 600
+    }

@@ -1,0 +1,85 @@
+/* ── Marca en cabecera y pie del editor ── */
+    .lgm {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: block
+    }
+
+    .itf {
+      background: #070b14;
+      border-top: 1px solid #1e293b;
+      padding: 40px 24px 32px;
+      margin-top: 40px;
+      color: #94a3b8
+    }
+
+    .itf-in {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px
+    }
+
+    .itf-lg {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .itf-ic {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, .1);
+      border: 1px solid rgba(6, 182, 212, .3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #22d3ee
+    }
+
+    .itf-nm {
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff
+    }
+
+    .itf-nm span {
+      color: #22d3ee
+    }
+
+    .itf p {
+      margin: 0;
+      font-size: 12px;
+      text-align: center;
+      flex: 1 1 320px
+    }
+
+    .itf-up {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer
+    }
+
+    .itf-up:hover {
+      border-color: #22d3ee;
+      color: #22d3ee
+    }
+
+    @media(min-width:768px) {
+      .itf-in {
+        justify-content: space-between
+      }
+    }
