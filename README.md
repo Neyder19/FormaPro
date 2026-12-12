@@ -1,4 +1,10 @@
-# Creador de formularios
+# Creador de formularios en línea con enlace personalizado, banner, logos, redes sociales, secciones y tratamiento de datos. Exporta a Excel y genera código QR. Por INTEGRA TI.
+
+## FormaPro es un creador de formularios web, como Google Forms o Microsoft Forms, pero con tu propia marca. Cada formulario tiene su enlace personalizado y se adapta a empresas, público general, niños, políticos y fundaciones, con colores, banner, logos y estilos propios.
+
+Permite varios tipos de pregunta (texto, opciones, casillas, listas, escalas, estrellas, fechas y más), opciones en botones, preguntas condicionales, secciones con barra de progreso y una aceptación obligatoria de tratamiento de datos. Cada formulario puede cerrar con redes sociales, logos y un mensaje final.
+
+También ofrece vista previa en computador y celular, fecha límite y límite de respuestas, código QR para compartir, gráficas de resultados y exportación a Excel o CSV. Desarrollado por INTEGRA TI.
 
 ## 1. Subir a GitHub Pages
 1. Crea un repositorio en github.com y sube `index.html` y este `README.md`.
